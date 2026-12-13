@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SignalCli.Interfaces.Signal;
@@ -10,6 +11,80 @@ namespace SignalCli.Tests;
 
 public class SignalMessageTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExplicitRangesAndParserMode_AreMutuallyExclusive(bool parserFirst)
+    {
+        var builder = new TextMessageOptions.Builder(
+            "+380501234567", [new UserRecipient("+380501234568")], "**bold**");
+
+        if (parserFirst)
+        {
+            builder.UseStyle();
+            Assert.Throws<InvalidOperationException>(() => builder.WithTextStyles(["2:4:BOLD"]));
+        }
+        else
+        {
+            builder.WithTextStyles(["2:4:BOLD"]);
+            Assert.Throws<InvalidOperationException>(() => builder.UseStyle());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SendTextMessageAsync_LegacyTextModes_PreserveWireBehavior(bool parseMarkup)
+    {
+        var builder = new TextMessageOptions.Builder(
+            "+380501234567", [new UserRecipient("+380501234568")], "**bold**");
+        if (parseMarkup)
+            builder.UseStyle();
+
+        var wire = await CaptureTextSendAsync(builder.Build());
+
+        Assert.Equal(parseMarkup ? "bold" : "**bold**", wire.GetProperty("message").GetString());
+        if (parseMarkup)
+            Assert.Equal("0:4:BOLD", wire.GetProperty("text-style")[0].GetString());
+        else
+            Assert.Equal(JsonValueKind.Null, wire.GetProperty("text-style").ValueKind);
+    }
+
+    [Fact]
+    public async Task SendTextMessageAsync_ExplicitRanges_KeepLiteralLongGroupTextAndOffsets()
+    {
+        const string group = "DXYNwFqSZ9qTG4sizURl7cvBLyYKVRtpfU69z4wlhIc=";
+        var message = "😀 **literal**\n" + new string('я', 4085) + "\nTail";
+        string[] styles = ["3:11:ITALIC", FormattableString.Invariant($"{message.Length - 4}:4:BOLD")];
+        var options = new TextMessageOptions.Builder("+380501234567", [new GroupRecipient(group)], message)
+            .WithTextStyles(styles)
+            .Build();
+
+        var wire = await CaptureTextSendAsync(options);
+
+        Assert.Equal(message, wire.GetProperty("message").GetString());
+        Assert.Equal(group, wire.GetProperty("group-id")[0].GetString());
+        Assert.Empty(wire.GetProperty("recipient").EnumerateArray());
+        Assert.Equal(styles, wire.GetProperty("text-style").EnumerateArray().Select(static value => value.GetString()));
+    }
+
+    private static async Task<JsonElement> CaptureTextSendAsync(TextMessageOptions options)
+    {
+        JsonElement wire = default;
+        var signalCli = new Mock<ISignalCliClient>();
+        var token = TestContext.Current.CancellationToken;
+        signalCli.Setup(c => c.InvokeMethodAsync(
+                "send", It.IsAny<SendMessageFullParameters>(), It.IsAny<JsonTypeInfo<SendMessageFullParameters>>(),
+                It.IsAny<JsonTypeInfo<SendMessageResponse>>(), token, null))
+            .Callback<string, SendMessageFullParameters, JsonTypeInfo<SendMessageFullParameters>, JsonTypeInfo<SendMessageResponse>, CancellationToken, TimeSpan?>(
+                (_, parameters, requestType, _, _, _) => wire = JsonSerializer.SerializeToElement(parameters, requestType))
+            .ReturnsAsync(new SendMessageResponse(Results: [], TimeStamp: 1));
+
+        var sut = new SignalMessage(signalCli.Object, Mock.Of<ILogger<SignalMessage>>());
+        await sut.SendTextMessageAsync(options, token);
+        return wire;
+    }
+
     [Fact]
     public async Task SendAttachmentAsync_WhenSendFails_DeletesTempFiles()
     {

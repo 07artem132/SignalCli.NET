@@ -1322,6 +1322,7 @@ M:SignalCli.Models.Signal.Message.TextMessageOptions+Builder.Build()
 M:SignalCli.Models.Signal.Message.TextMessageOptions+Builder.UseStyle()
 M:SignalCli.Models.Signal.Message.TextMessageOptions+Builder.WithMentions(System.Collections.Generic.IEnumerable<System.String>)
 M:SignalCli.Models.Signal.Message.TextMessageOptions+Builder.WithPreview(System.String,System.String,System.String,System.String)
+M:SignalCli.Models.Signal.Message.TextMessageOptions+Builder.WithTextStyles(System.Collections.Generic.IEnumerable<System.String>)
 M:SignalCli.Models.Signal.Message.TextMessageOptions..ctor()
 M:SignalCli.Models.Signal.Message.TextMessageOptions.<Clone>$()
 M:SignalCli.Models.Signal.Message.TextMessageOptions.Equals(SignalCli.Models.Signal.Message.TextMessageOptions)
@@ -2187,6 +2188,7 @@ P:SignalCli.Models.Signal.Message.TextMessageOptions.PreviewImage:System.String
 P:SignalCli.Models.Signal.Message.TextMessageOptions.PreviewTitle:System.String
 P:SignalCli.Models.Signal.Message.TextMessageOptions.PreviewUrl:System.String
 P:SignalCli.Models.Signal.Message.TextMessageOptions.Recipients:System.Collections.Generic.IEnumerable<SignalCli.Interfaces.Signal.IRecipient>
+P:SignalCli.Models.Signal.Message.TextMessageOptions.TextStyles:System.Collections.Generic.IEnumerable<System.String>
 P:SignalCli.Models.Signal.Message.TextMessageOptions.UseStyle:System.Boolean
 P:SignalCli.Models.Signal.Message.TypingOptions.Account:System.String
 P:SignalCli.Models.Signal.Message.TypingOptions.GroupIds:System.Collections.Generic.IReadOnlyList<System.String>

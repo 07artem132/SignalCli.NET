@@ -17,6 +17,8 @@ public record TextMessageOptions
     public string Message { get; private set; } = string.Empty;
     /// <summary>Чи парсити markdown-подібну стилізацію (*курсив*, **жирний**, `код`, ~закреслений~, ||спойлер||).</summary>
     public bool UseStyle { get; private set; }
+    /// <summary>Явні діапазони «start:length:STYLE» в одиницях UTF-16 незмінного тексту.</summary>
+    public IEnumerable<string>? TextStyles { get; private set; }
     /// <summary>Згадки (UUID/номери, на які слід посилатися у тексті).</summary>
     public IEnumerable<string>? Mentions { get; private set; }
     /// <summary>URL у попередньому перегляді посилання.</summary>
@@ -58,9 +60,27 @@ public record TextMessageOptions
         }
 
         /// <summary>Увімкнути парсинг markdown-стилізації тексту.</summary>
+        /// <exception cref="InvalidOperationException">Вже задано явні діапазони стилів.</exception>
         public Builder UseStyle()
         {
+            if (_options.TextStyles is not null)
+                throw new InvalidOperationException("Парсинг стилів несумісний з явними діапазонами.");
+
             _options.UseStyle = true;
+            return this;
+        }
+
+        /// <summary>Передати signal-cli явні діапазони стилів без зміни тексту чи парсингу розмітки.</summary>
+        /// <param name="textStyles">Діапазони «start:length:STYLE» в одиницях UTF-16.</param>
+        /// <exception cref="ArgumentNullException">Діапазони не задано.</exception>
+        /// <exception cref="InvalidOperationException">Вже увімкнено парсинг стилів.</exception>
+        public Builder WithTextStyles(IEnumerable<string> textStyles)
+        {
+            ArgumentNullException.ThrowIfNull(textStyles);
+            if (_options.UseStyle)
+                throw new InvalidOperationException("Явні діапазони несумісні з парсингом стилів.");
+
+            _options.TextStyles = textStyles;
             return this;
         }
 

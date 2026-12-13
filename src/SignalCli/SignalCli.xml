@@ -8122,6 +8122,9 @@
         <member name="P:SignalCli.Models.Signal.Message.TextMessageOptions.UseStyle">
             <summary>Чи парсити markdown-подібну стилізацію (*курсив*, **жирний**, `код`, ~закреслений~, ||спойлер||).</summary>
         </member>
+        <member name="P:SignalCli.Models.Signal.Message.TextMessageOptions.TextStyles">
+            <summary>Явні діапазони «start:length:STYLE» в одиницях UTF-16 незмінного тексту.</summary>
+        </member>
         <member name="P:SignalCli.Models.Signal.Message.TextMessageOptions.Mentions">
             <summary>Згадки (UUID/номери, на які слід посилатися у тексті).</summary>
         </member>
@@ -8148,6 +8151,13 @@
         </member>
         <member name="M:SignalCli.Models.Signal.Message.TextMessageOptions.Builder.UseStyle">
             <summary>Увімкнути парсинг markdown-стилізації тексту.</summary>
+            <exception cref="T:System.InvalidOperationException">Вже задано явні діапазони стилів.</exception>
+        </member>
+        <member name="M:SignalCli.Models.Signal.Message.TextMessageOptions.Builder.WithTextStyles(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>Передати signal-cli явні діапазони стилів без зміни тексту чи парсингу розмітки.</summary>
+            <param name="textStyles">Діапазони «start:length:STYLE» в одиницях UTF-16.</param>
+            <exception cref="T:System.ArgumentNullException">Діапазони не задано.</exception>
+            <exception cref="T:System.InvalidOperationException">Вже увімкнено парсинг стилів.</exception>
         </member>
         <member name="M:SignalCli.Models.Signal.Message.TextMessageOptions.Builder.WithMentions(System.Collections.Generic.IEnumerable{System.String})">
             <summary>Додати згадки користувачів.</summary>

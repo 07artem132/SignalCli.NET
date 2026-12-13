@@ -58,11 +58,12 @@ namespace SignalCli.Services.Signal
 
             // A.10: switch по enum-у замість порівняння рядків.
             string message = req.Message;
-            List<string> parsedTextStyles = [];
+            var textStyles = req.ExternalTextStyles;
             if (req.TextMode == TextStyleMode.Styled)
             {
                 var parser = new TextStyleParser(message);
-                (message, parsedTextStyles) = parser.Parse();
+                (message, var parsedTextStyles) = parser.Parse();
+                textStyles = parsedTextStyles.Count > 0 ? parsedTextStyles : null;
             }
 
             // §8c.5: single-pass split на users vs groups; уникаємо двох окремих Where-проходів.
@@ -153,7 +154,7 @@ namespace SignalCli.Services.Signal
                 Message: message,
                 Attachments: processedAttachments.Count == 0 ? null : processedAttachments,
                 Mentions: req.Mentions ?? null,
-                TextStyle: parsedTextStyles.Count > 0 ? parsedTextStyles : (req.ExternalTextStyles ?? null),
+                TextStyle: textStyles,
                 QuoteTimestamp: req.QuoteTimestamp,
                 QuoteAuthor: req.QuoteAuthor,
                 QuoteMessage: req.QuoteMessage,
@@ -234,7 +235,7 @@ namespace SignalCli.Services.Signal
                 QuoteMentions: null,
                 QuoteTextStyles: null,
                 QuoteAttachments: null,
-                ExternalTextStyles: null,
+                ExternalTextStyles: options.TextStyles,
                 EditTimestamp: null,
                 Sticker: null,
                 PreviewUrl: options.PreviewUrl,
