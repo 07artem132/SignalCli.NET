@@ -51,9 +51,7 @@ try {
     Invoke-WebRequest -Uri $url -OutFile $archive
 
     Write-Host "Verifying SHA-256 ..."
-    # Direct .NET API замість Get-FileHash — повний cross-version-safe (PS 5.1, 7.x),
-    # обходить рідкісну module-auto-loading проблему на windows-latest runner'ах,
-    # коли Microsoft.PowerShell.Utility не імпортовано в early script start.
+    # Avoid Get-FileHash module autoloading on Windows runners (PS 5.1 and 7.x).
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
         $fs = [System.IO.File]::OpenRead($archive)
@@ -68,7 +66,10 @@ try {
     $extract = Join-Path $tmp 'extract'
     New-Item -ItemType Directory -Path $extract | Out-Null
     if ($ext -eq 'zip') {
-        Expand-Archive -Path $archive -DestinationPath $extract -Force
+        # This directory is fresh. Windows PowerShell 5.1 lacks the overwrite
+        # overload used by some versions of Expand-Archive on hosted runners.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($archive, $extract)
     }
     else {
         # Use the Windows system tar (bsdtar) explicitly: a "tar" on PATH may be Git's
